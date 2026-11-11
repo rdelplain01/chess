@@ -130,7 +130,14 @@ public class Repl {
             helpPost(true);
             return;
         }
-        ChessGame game = serverFacade.joinGame(authData, command[2], Integer.parseInt(command[1]));
+        int id = 0;
+        try {
+            id = Integer.parseInt(command[1]);
+        } catch (Exception e) {
+            System.out.println("Error: ID must be a number");
+            return;
+        }
+        ChessGame game = serverFacade.joinGame(authData, command[2], id);
         playGame(scanner, game, command[2]);
     }
 
