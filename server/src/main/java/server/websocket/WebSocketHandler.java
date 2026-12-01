@@ -8,6 +8,7 @@ import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import websocket.commands.UserGameCommand;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 
@@ -31,9 +32,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         var connection = new SessionConnection(ctx.session);
         switch (command.getCommandType()) {
             case CONNECT -> connect(command.getGameID(), command.getAuthToken(), connection);
-            case MAKE_MOVE -> makeMove(connection);
+//            case MAKE_MOVE -> makeMove(connection);
             case LEAVE -> leave(connection, command.getGameID());
-            case RESIGN -> som();
+//            case RESIGN -> resign();
         }
     }
 
@@ -45,8 +46,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void connect(int gameID, String username, Connection connection) {
         connections.add(gameID, connection, username);
-//        var message = String.format("%s is in the shop", username);
-        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
+        var message = String.format("%s is in the shop", username);
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         connections.broadcastAll(gameID, connection, notification);
     }
 
@@ -58,8 +59,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void leave(Connection connection, int gameID) {
         String username = connections.remove(gameID, connection);
         if (username != null) {
-//            var message = String.format("%s left the shop", visitorName);
-            var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
+            var message = String.format("left the shop");
+            var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
             connections.broadcastAll(gameID, notification);
         }
     }
