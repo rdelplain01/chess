@@ -9,6 +9,7 @@ import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
@@ -63,7 +64,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.add(gameID, connection, username);
         var message = String.format("%s connected", username);
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+        var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, "game");
         connections.broadcastAll(gameID, connection, notification);
+        connections.broadcastTo(connection, gameMessage);
     }
 
     /**
