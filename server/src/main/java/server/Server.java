@@ -8,6 +8,8 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import model.AuthData;
 import model.GameData;
+import server.websocket.ConnectionManager;
+import server.websocket.WebSocketHandler;
 import service.Services;
 
 import java.util.ArrayList;
@@ -17,6 +19,7 @@ public class Server {
 
     private final Javalin javalin;
     private final Services services;
+    private final WebSocketHandler webSocketHandler;
 
     public Server() {
         DataAccess dataAccess;
@@ -26,6 +29,7 @@ public class Server {
             throw new RuntimeException(e);
         }
         services = new Services(dataAccess);
+        webSocketHandler = new WebSocketHandler(new ConnectionManager());
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
@@ -37,6 +41,11 @@ public class Server {
         javalin.post("/game", this::createGame);
         javalin.put("/game", this::joinGame);
         javalin.exception(DataAccessException.class, this::exceptionHandler);
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
     }
 
     private void exceptionHandler(DataAccessException ex, Context ctx) {

@@ -8,11 +8,15 @@ import model.AuthData;
 import model.GameData;
 import model.UserData;
 
+import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
+
+import jakarta.websocket.*;
 
 public class ServerFacade {
     private final HttpClient client = HttpClient.newHttpClient();
@@ -74,6 +78,20 @@ public class ServerFacade {
         ));
         var response = sendRequest(request);
         return handleResponse(response, ChessGame.class);
+    }
+
+    public Session session;
+
+    public void startWebSocket() throws URISyntaxException, DeploymentException, IOException {
+        URI uri = new URI("ws://localhost:8080/ws");
+        WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+        this.session = container.connectToServer(this, uri);
+
+        this.session.addMessageHandler(new MessageHandler.Whole<String>() {
+            public void onMessage(String message) {
+                System.out.println(message);
+            }
+        });
     }
 
     private HttpRequest buildRequest(String method, String path, Object body) {
