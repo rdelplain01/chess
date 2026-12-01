@@ -1,5 +1,6 @@
 package server.websocket;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
@@ -9,6 +10,8 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
+import model.GameData;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -39,26 +42,46 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String username;
         int gameID = command.getGameID();
+        GameData gameData;
         try {
             username = dataAccess.getAuth(command.getAuthToken()).getUsername();
+            gameData = dataAccess.getGame(gameID);
             if (dataAccess.getGame(gameID) == null) {
                 throw new DataAccessException("Error");
             }
         } catch (Exception e) {
-            errorMessage(connection);
+            errorMessage(connection, e.getMessage());
             return;
         }
 
         switch (command.getCommandType()) {
             case CONNECT -> connect(gameID, username, connection);
-//            case MAKE_MOVE -> makeMove(connection);
+            case MAKE_MOVE -> {
+                MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
+                makeMove(gameData, username, moveCommand.getMove(), connection);
+            }
             case LEAVE -> leave(connection, gameID);
 //            case RESIGN -> resign();
         }
     }
 
-    private void errorMessage(Connection connection) {
-        var errorMsg = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error");
+    private void makeMove(GameData gameData, String username, ChessMove move, Connection connection) {
+        var validMoves = gameData.getGame().validMoves(move.getStartPosition());
+        if (!validMoves.contains(move)) {
+            errorMessage(connection, "Error: Invalid Move");
+            return;
+        }
+
+        // TODO: Update Game
+
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, move.toString());
+        var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, "game");
+        connections.broadcastAll(gameData.getGameID(), gameMessage);
+        connections.broadcastAll(gameData.getGameID(), connection, notification);
+    }
+
+    private void errorMessage(Connection connection, String msg) {
+        var errorMsg = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, msg);
         connections.broadcastTo(connection, errorMsg);
     }
 
