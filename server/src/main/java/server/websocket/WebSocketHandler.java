@@ -1,6 +1,7 @@
 package server.websocket;
 
 import com.google.gson.Gson;
+import dataaccess.DataAccess;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
 import io.javalin.websocket.WsConnectContext;
@@ -15,9 +16,11 @@ import websocket.messages.ServerMessage;
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
     private final ConnectionManager connections;
+    private final DataAccess dataAccess;
 
-    public WebSocketHandler(ConnectionManager connections) {
+    public WebSocketHandler(ConnectionManager connections, DataAccess dataAccess) {
         this.connections = connections;
+        this.dataAccess = dataAccess;
     }
 
     @Override
@@ -29,13 +32,25 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx) {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        String username;
+        try {
+            username = dataAccess.getAuth(command.getAuthToken()).getUsername();
+        } catch (Exception e) {
+            errorMessage();
+            return;
+        }
+
         var connection = new SessionConnection(ctx.session);
         switch (command.getCommandType()) {
-            case CONNECT -> connect(command.getGameID(), command.getAuthToken(), connection);
+            case CONNECT -> connect(command.getGameID(), username, connection);
 //            case MAKE_MOVE -> makeMove(connection);
             case LEAVE -> leave(connection, command.getGameID());
 //            case RESIGN -> resign();
         }
+    }
+
+    private void errorMessage() {
+        //
     }
 
     @Override
@@ -46,7 +61,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void connect(int gameID, String username, Connection connection) {
         connections.add(gameID, connection, username);
-        var message = String.format("%s is in the shop", username);
+        var message = String.format("%s connected", username);
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         connections.broadcastAll(gameID, connection, notification);
     }

@@ -29,7 +29,7 @@ public class Server {
             throw new RuntimeException(e);
         }
         services = new Services(dataAccess);
-        webSocketHandler = new WebSocketHandler(new ConnectionManager());
+        webSocketHandler = new WebSocketHandler(new ConnectionManager(), dataAccess);
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
