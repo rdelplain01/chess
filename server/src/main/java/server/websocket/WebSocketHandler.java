@@ -2,6 +2,7 @@ package server.websocket;
 
 import com.google.gson.Gson;
 import dataaccess.DataAccess;
+import dataaccess.DataAccessException;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
 import io.javalin.websocket.WsConnectContext;
@@ -9,6 +10,7 @@ import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
@@ -33,25 +35,31 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx) {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        var connection = new SessionConnection(ctx.session);
+
         String username;
+        int gameID = command.getGameID();
         try {
             username = dataAccess.getAuth(command.getAuthToken()).getUsername();
+            if (dataAccess.getGame(gameID) == null) {
+                throw new DataAccessException("Error");
+            }
         } catch (Exception e) {
-            errorMessage();
+            errorMessage(connection);
             return;
         }
 
-        var connection = new SessionConnection(ctx.session);
         switch (command.getCommandType()) {
-            case CONNECT -> connect(command.getGameID(), username, connection);
+            case CONNECT -> connect(gameID, username, connection);
 //            case MAKE_MOVE -> makeMove(connection);
-            case LEAVE -> leave(connection, command.getGameID());
+            case LEAVE -> leave(connection, gameID);
 //            case RESIGN -> resign();
         }
     }
 
-    private void errorMessage() {
-        //
+    private void errorMessage(Connection connection) {
+        var errorMsg = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error");
+        connections.broadcastTo(connection, errorMsg);
     }
 
     @Override
