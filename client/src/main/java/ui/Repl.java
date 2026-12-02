@@ -1,8 +1,6 @@
 package ui;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPosition;
+import chess.*;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
@@ -192,22 +190,6 @@ public class Repl {
                 """);
     }
 
-
-//    private static void playGame(Scanner scanner, ChessGame game, String color) {
-//        if (Objects.equals(color, "WHITE")) {
-//            displayBoard(game, ChessGame.TeamColor.WHITE);
-//        } else if (Objects.equals(color, "BLACK")) {
-//            displayBoard(game, ChessGame.TeamColor.BLACK);
-//        } else {
-//            displayBoard(game, ChessGame.TeamColor.WHITE);
-//        }
-//
-//        if (color != null) {
-//            System.out.print("What is your move: ");
-//            String input = scanner.nextLine();
-//        }
-//    }
-
     private static void playGame(Scanner scanner, ChessGame game, String color, String authToken, int gameID) {
         try {
             serverFacade.startWebSocket(Repl::handleServerMessage);
@@ -234,7 +216,7 @@ public class Repl {
                         leave(authToken, gameID);
                         playing = false;
                     }
-//                    case "move" -> move(command);
+                    case "move" -> move(command, gameID, authToken, scanner);
 //                    case "resign" -> resign();
 //                    case "highlight " -> highlight(command);
                     case "help" -> helpInGame(false);
@@ -242,8 +224,86 @@ public class Repl {
                 }
             } catch (Exception e) {
                 System.out.println(e.getMessage());
+                prompt();
             }
         }
+    }
+
+    private static void move(String[] command, int gameID, String authToken, Scanner scanner) throws Exception {
+        if (command.length < 3) {
+            helpPost(true);
+            return;
+        }
+
+        ChessPosition start = toPosition(command[1]);
+        ChessPosition end = toPosition(command[2]);
+        ChessMove move = new ChessMove(start, end, null);
+
+        // Check for premotion piece
+        ChessPiece piece = currentGame.getBoard().getPiece(start);
+        if (piece == null) {
+            throw new Exception("No Piece at this position");
+        }
+        if (piece.getPieceType() == ChessPiece.PieceType.PAWN) {
+            if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
+                if (end.getRow() == 8) {
+                    move = premotion(scanner, start, end);
+                }
+            }
+            if (piece.getTeamColor() == ChessGame.TeamColor.BLACK) {
+                if (end.getRow() == 1) {
+                    move = premotion(scanner, start, end);
+                }
+            }
+        }
+
+        serverFacade.makeMove(authToken, gameID, move);
+    }
+
+    private static ChessMove premotion(Scanner scanner, ChessPosition start, ChessPosition end) {
+        System.out.println("Premote Pawn: ");
+        System.out.println("Type: q, r, n, b (anything else will be a queen)");
+        String input = scanner.nextLine();
+        switch (input) {
+            case "r" -> {
+                return new ChessMove(start, end, ChessPiece.PieceType.ROOK);
+            }
+            case "n" -> {
+                return new ChessMove(start, end, ChessPiece.PieceType.KNIGHT);
+            }
+            case "b" -> {
+                return new ChessMove(start, end, ChessPiece.PieceType.BISHOP);
+            }
+            default -> {
+                return new ChessMove(start, end, ChessPiece.PieceType.QUEEN);
+            }
+        }
+    }
+
+    private static ChessPosition toPosition(String loc) throws Exception {
+        if (loc.length() > 2) {
+            throw new Exception("Incorrect format");
+        }
+        int row;
+        int col;
+        switch (loc.charAt(0)) {
+            case 'a' -> col = 1;
+            case 'b' -> col = 2;
+            case 'c' -> col = 3;
+            case 'd' -> col = 4;
+            case 'e' -> col = 5;
+            case 'f' -> col = 6;
+            case 'g' -> col = 7;
+            case 'h' -> col = 8;
+            default -> throw new Exception("Incorrect format");
+        }
+        try {
+            row = Character.getNumericValue(loc.charAt(1));
+        } catch (Exception e) {
+            throw new Exception("Incorrect format");
+        }
+
+        return new ChessPosition(row, col);
     }
 
     private static void leave(String authToken, int gameID) throws Exception {
