@@ -118,6 +118,15 @@ public class ServerFacade extends Endpoint {
         }
     }
 
+    public void leave(String authToken, int gameID) throws Exception {
+        try {
+            var command = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
+            this.session.getBasicRemote().sendText(new Gson().toJson(command));
+        } catch (IOException ex) {
+            throw new Exception(ex.getMessage());
+        }
+    }
+
 //    public void sendCommand(UserGameCommand command) throws IOException {
 //        session.getBasicRemote().sendText(new Gson().toJson(command));
 //    }

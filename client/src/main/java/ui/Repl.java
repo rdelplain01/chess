@@ -8,6 +8,7 @@ import model.AuthData;
 import model.GameData;
 import model.UserData;
 import client.ServerFacade;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -28,6 +29,9 @@ public class Repl {
     private static final String EMPTY = "   ";
 
     private static ServerFacade serverFacade;
+
+    private static ChessGame currentGame;
+    private static ChessGame.TeamColor playerColor;
 
     public void run(String url) {
         serverFacade = new ServerFacade(url);
@@ -211,10 +215,67 @@ public class Repl {
         } catch (Exception e) {
             System.out.println("Error: Failed to connect");
         }
+
+        // Set Color
+        if (Objects.equals(color, "WHITE")) {
+            playerColor = ChessGame.TeamColor.WHITE;
+        } else if (Objects.equals(color, "BLACK")) {
+            playerColor = ChessGame.TeamColor.BLACK;
+        }
+
+        boolean playing = true;
+        while (playing) {
+            String input = scanner.nextLine();
+            String[] command = input.split(" ");
+            try {
+                switch (command[0]) {
+                    case "redraw" -> redraw(currentGame, playerColor);
+                    case "leave" -> {
+                        leave(authToken, gameID);
+                        playing = false;
+                    }
+//                    case "move" -> move(command);
+//                    case "resign" -> resign();
+//                    case "highlight " -> highlight(command);
+                    case "help" -> helpInGame(false);
+                    default -> helpInGame(true);
+                }
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+            }
+        }
     }
 
-    private static ChessGame currentGame;
-    private static ChessGame.TeamColor playerColor;   // null means observer
+    private static void leave(String authToken, int gameID) throws Exception {
+        serverFacade.leave(authToken, gameID);
+        serverFacade.closeWebSocket();
+        currentGame = null;
+        playerColor = null;
+        System.out.println("You've left the game");
+    }
+
+    private static void redraw(ChessGame game, ChessGame.TeamColor teamColor) {
+        if (teamColor == null) {
+            teamColor = ChessGame.TeamColor.WHITE;
+        }
+        displayBoard(game, teamColor);
+        prompt();
+    }
+
+    private static void helpInGame(boolean unknown) {
+        if (unknown) {
+            System.out.println("Unknown command. Here are the available commands:");
+        }
+        System.out.println("""
+                redraw - the game
+                leave - the game
+                move <From> <To> - make a move
+                resign - from the game
+                highlight <location> - possible moves
+                help - with commands
+                """);
+        prompt();
+    }
 
     private static void handleServerMessage(String json) {
         Gson gson = new Gson();
@@ -229,6 +290,12 @@ public class Repl {
             case NOTIFICATION -> System.out.println(gson.fromJson(json, NotificationMessage.class).getMessage());
             case ERROR -> System.out.println(gson.fromJson(json, ErrorMessage.class).getErrorMessage());
         }
+        // New command for race condition
+        prompt();
+    }
+
+    private static void prompt() {
+        System.out.print("Enter your command: ");
     }
 
     private static void displayBoard(ChessGame game, ChessGame.TeamColor color) {
