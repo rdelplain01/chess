@@ -87,6 +87,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         try {
             game.makeMove(move);
+            dataAccess.updateGame(gameData);
         } catch (Exception e) {
             errorMessage(connection, e.getMessage());
             return;

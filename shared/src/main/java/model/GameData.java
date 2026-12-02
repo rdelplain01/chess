@@ -40,7 +40,7 @@ public class GameData {
     }
 
     public void setGame(String gameData) {
-        game.getBoard().fenBoard(gameData);
+        game.fromFEN(gameData);
     }
 
     public ChessGame getGame() {

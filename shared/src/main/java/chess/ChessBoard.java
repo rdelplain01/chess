@@ -12,14 +12,16 @@ import java.util.Objects;
 public class ChessBoard {
 
     public ChessPiece[][] squares = new ChessPiece[8][8];
+
     public ChessBoard() {
 
     }
-     public ChessBoard(ChessBoard board) {
-         for (int i = 0; i < squares.length; i++) {
-             this.squares[i] = board.squares[i].clone();
-         }
-     }
+
+    public ChessBoard(ChessBoard board) {
+        for (int i = 0; i < squares.length; i++) {
+            this.squares[i] = board.squares[i].clone();
+        }
+    }
 
     /**
      * Adds a chess piece to the chessboard
@@ -28,7 +30,7 @@ public class ChessBoard {
      * @param piece    the piece to add
      */
     public void addPiece(ChessPosition position, ChessPiece piece) {
-        squares[position.getRow()-1][position.getColumn()-1] = piece;
+        squares[position.getRow() - 1][position.getColumn() - 1] = piece;
     }
 
     /**
@@ -39,15 +41,16 @@ public class ChessBoard {
      * position
      */
     public ChessPiece getPiece(ChessPosition position) {
-        return squares[position.getRow()-1][position.getColumn()-1];
+        return squares[position.getRow() - 1][position.getColumn() - 1];
     }
 
     public void movePiece(ChessMove move, ChessPiece piece) {
-        squares[move.getStartPosition().getRow()-1][move.getStartPosition().getColumn()-1] = null;
-        squares[move.getEndPosition().getRow()-1][move.getEndPosition().getColumn()-1] = piece;
+        squares[move.getStartPosition().getRow() - 1][move.getStartPosition().getColumn() - 1] = null;
+        squares[move.getEndPosition().getRow() - 1][move.getEndPosition().getColumn() - 1] = piece;
     }
 
     public void fenBoard(String fen) {
+        squares = new ChessPiece[8][8];
         ChessGame.TeamColor color;
         ChessPiece.PieceType type = ChessPiece.PieceType.PAWN;
         int i = 8;
@@ -62,7 +65,11 @@ public class ChessBoard {
                 case 'K' -> type = ChessPiece.PieceType.KING;
                 case 'Q' -> type = ChessPiece.PieceType.QUEEN;
                 case 'P' -> type = ChessPiece.PieceType.PAWN;
-                case '/' -> { i--; j=1; continue;}
+                case '/' -> {
+                    i--;
+                    j = 1;
+                    continue;
+                }
                 case ' ' -> breakFor = true;
                 default -> {
                     j += Character.getNumericValue(place);
@@ -77,7 +84,7 @@ public class ChessBoard {
             } else {
                 color = ChessGame.TeamColor.BLACK;
             }
-            addPiece(new ChessPosition(i,j), new ChessPiece(color, type));
+            addPiece(new ChessPosition(i, j), new ChessPiece(color, type));
             j++;
         }
     }
@@ -109,7 +116,7 @@ public class ChessBoard {
         StringBuilder board = new StringBuilder();
         for (int i = 8; i > 0; i--) {
             board.append('\n');
-            for (int j = 1; j < squares[0].length+1; j++) {
+            for (int j = 1; j < squares[0].length + 1; j++) {
                 if (getPiece(new ChessPosition(i, j)) == null) {
                     board.append(" ");
                 } else {

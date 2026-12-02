@@ -304,6 +304,17 @@ public class ChessGame {
         return fen.toString();
     }
 
+    public void fromFEN(String fen) {
+        board.fenBoard(fen);
+
+        String[] parts = fen.split(" ");
+        if (parts.length > 1 && parts[1].equals("b")) {
+            turn = TeamColor.BLACK;
+        } else {
+            turn = TeamColor.WHITE;
+        }
+    }
+
     /**
      * Determines if the given team is in checkmate
      *
