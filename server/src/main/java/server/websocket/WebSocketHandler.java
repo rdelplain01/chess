@@ -80,6 +80,26 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
 
+        // Team Color
+        ChessGame.TeamColor color;
+        if (username.equals(gameData.getWhiteUsername())) {
+            color = ChessGame.TeamColor.WHITE;
+        } else if (username.equals(gameData.getBlackUsername())) {
+            color = ChessGame.TeamColor.BLACK;
+        } else {
+            errorMessage(connection, "Error: observers can't move");
+            return;
+        }
+
+        if (color != game.getTeamTurn()) {
+            errorMessage(connection, "Error: not your turn");
+            return;
+        }
+        if (game.getBoard().getPiece(move.getStartPosition()).getTeamColor() != color) {
+            errorMessage(connection, "Error: not your piece");
+            return;
+        }
+
         try {
             game.makeMove(move);
         } catch (Exception e) {
