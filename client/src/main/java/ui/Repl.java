@@ -218,7 +218,7 @@ public class Repl {
                     }
                     case "move" -> move(command, gameID, authToken, scanner);
                     case "resign" -> resign(scanner, authToken, gameID);
-//                    case "highlight " -> highlight(command);
+                    case "highlight " -> highlight(command);
                     case "help" -> helpInGame(false);
                     default -> helpInGame(true);
                 }
@@ -227,6 +227,15 @@ public class Repl {
                 prompt();
             }
         }
+    }
+
+    private static void highlight(String[] command) throws Exception {
+        if (command.length < 2) {
+            helpPost(true);
+            return;
+        }
+
+        ChessPosition pos = toPosition(command[1]);
     }
 
     private static void resign(Scanner scanner, String authToken, int gameID) throws Exception {
@@ -433,38 +442,28 @@ public class Repl {
         printPlayer(out, letter);
     }
 
-    private static void printCross(PrintStream out, boolean red, int row, ChessGame game) {
+    private static void printCross(PrintStream out, int row, ChessGame game, ChessGame.TeamColor color) {
         ChessBoard board = game.getBoard();
-        int col = 1;
-        for (int i = 0; i < BOARD_SIZE_IN_SQUARES / 2; i++) {
-            if (!red) {
+        for (int i = 0; i < BOARD_SIZE_IN_SQUARES; i++) {
+            int col = (color == ChessGame.TeamColor.BLACK) ? BOARD_SIZE_IN_SQUARES - i : i + 1;
+            if ((row + col) % 2 == 0) {
                 setRed(out);
-                drawSquare(out, board, row, col);
-                col++;
-                setWhite(out);
-                drawSquare(out, board, row, col);
-                col++;
             } else {
                 setWhite(out);
-                drawSquare(out, board, row, col);
-                col++;
-                setRed(out);
-                drawSquare(out, board, row, col);
-                col++;
             }
+            drawSquare(out, board, row, col);
         }
     }
 
     private static void printChessBoard(PrintStream out, ChessGame game, ChessGame.TeamColor color) {
         List<String> letters = List.of(new String[]{"a", "b", "c", "d", "e", "f", "g", "h"});
-        List<String> revLetters = List.of(new String[]{"h", "g", "f", "e", "d", "c", "g", "h"});
+        List<String> revLetters = List.of(new String[]{"h", "g", "f", "e", "d", "c", "b", "a"});
 
         // Header
         setBlue(out);
         out.print(EMPTY.repeat(1));
 
-        boolean red = (color == ChessGame.TeamColor.WHITE);
-        if (red) {
+        if (color == ChessGame.TeamColor.WHITE) {
             for (var letter : letters) {
                 printPlayer(out, letter);
             }
@@ -475,8 +474,7 @@ public class Repl {
             out.println();
 
             for (int i = BOARD_SIZE_IN_SQUARES; i > 0; i--) {
-                printLines(out, red, i, game);
-                red = !red;
+                printLines(out, i, game, color);
             }
 
             setBlue(out);
@@ -496,8 +494,7 @@ public class Repl {
             out.println();
 
             for (int i = 1; i < BOARD_SIZE_IN_SQUARES + 1; i++) {
-                printLines(out, red, i, game);
-                red = !red;
+                printLines(out, i, game, color);
             }
 
             setBlue(out);
@@ -514,14 +511,14 @@ public class Repl {
         out.println();
     }
 
-    private static void printLines(PrintStream out, boolean red, int i, ChessGame game) {
+    private static void printLines(PrintStream out, int row, ChessGame game, ChessGame.TeamColor color) {
         setBlue(out);
-        printPlayer(out, "%d".formatted(i));
+        printPlayer(out, "%d".formatted(row));
 
-        printCross(out, red, i, game);
+        printCross(out, row, game, color);
 
         setBlue(out);
-        printPlayer(out, "%d".formatted(i));
+        printPlayer(out, "%d".formatted(row));
 
         setBlack(out);
         out.println();
