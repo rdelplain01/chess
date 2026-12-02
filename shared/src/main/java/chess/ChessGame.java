@@ -260,6 +260,50 @@ public class ChessGame {
         return validMovesList.isEmpty();
     }
 
+    public String toFEN() {
+        ChessBoard board = this.getBoard();
+        StringBuilder fen = new StringBuilder();
+        for (int i = 8; i > 0; i--) {
+            int space = 0;
+            for (int j = 1; j < board.squares[0].length + 1; j++) {
+                if (board.getPiece(new ChessPosition(i, j)) == null) {
+                    space++;
+                } else {
+                    if (space > 0) {
+                        fen.append(space);
+                        space = 0;
+                    }
+                    Character piece;
+                    switch (board.getPiece(new ChessPosition(i, j)).getPieceType()) {
+                        case ROOK -> piece = 'R';
+                        case KNIGHT -> piece = 'N';
+                        case BISHOP -> piece = 'B';
+                        case KING -> piece = 'K';
+                        case QUEEN -> piece = 'Q';
+                        default -> piece = 'P';
+                    }
+                    if (board.getPiece(new ChessPosition(i, j)).getTeamColor() == ChessGame.TeamColor.BLACK) {
+                        piece = Character.toLowerCase(piece);
+                    }
+                    fen.append(piece);
+                }
+            }
+            if (space > 0) {
+                fen.append(space);
+            }
+            if (i > 1) {
+                fen.append('/');
+            }
+        }
+        fen.append(' ');
+        if (this.getTeamTurn() == ChessGame.TeamColor.WHITE) {
+            fen.append('w');
+        } else {
+            fen.append('b');
+        }
+        return fen.toString();
+    }
+
     /**
      * Determines if the given team is in checkmate
      *

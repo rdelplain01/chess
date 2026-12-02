@@ -140,25 +140,14 @@ public class MySqlDataAccess implements DataAccess {
     private String decodeFEN(ChessGame game) {
         ChessBoard board = game.getBoard();
         StringBuilder fen = new StringBuilder();
-        int space = 0;
-        boolean first = true;
         for (int i = 8; i > 0; i--) {
-            if (space > 0) {
-                fen.append(space);
-            }
-            if (!first) {
-                fen.append('/');
-            }
-            first = false;
-            space = 0;
+            int space = 0;
             for (int j = 1; j < board.squares[0].length + 1; j++) {
                 if (board.getPiece(new ChessPosition(i, j)) == null) {
                     space++;
                 } else {
                     if (space > 0) {
-                        fen.append("/");
                         fen.append(space);
-                        fen.append("/");
                         space = 0;
                     }
                     Character piece;
@@ -176,12 +165,18 @@ public class MySqlDataAccess implements DataAccess {
                     fen.append(piece);
                 }
             }
-            fen.append(' ');
-            if (game.getTeamTurn() == ChessGame.TeamColor.WHITE) {
-                fen.append('w');
-            } else {
-                fen.append('b');
+            if (space > 0) {
+                fen.append(space);
             }
+            if (i > 1) {
+                fen.append('/');
+            }
+        }
+        fen.append(' ');
+        if (game.getTeamTurn() == ChessGame.TeamColor.WHITE) {
+            fen.append('w');
+        } else {
+            fen.append('b');
         }
         return fen.toString();
     }

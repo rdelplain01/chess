@@ -1,5 +1,6 @@
 package server.websocket;
 
+import chess.ChessGame;
 import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccess;
@@ -47,7 +48,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             username = dataAccess.getAuth(command.getAuthToken()).getUsername();
             gameData = dataAccess.getGame(gameID);
             if (dataAccess.getGame(gameID) == null) {
-                throw new DataAccessException("Error");
+                throw new DataAccessException("Error: Invalid Game");
             }
         } catch (Exception e) {
             errorMessage(connection, e.getMessage());
@@ -55,7 +56,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
 
         switch (command.getCommandType()) {
-            case CONNECT -> connect(gameID, username, connection);
+            case CONNECT -> connect(gameID, username, gameData, connection);
             case MAKE_MOVE -> {
                 MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
                 makeMove(gameData, username, moveCommand.getMove(), connection);
@@ -66,18 +67,50 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     private void makeMove(GameData gameData, String username, ChessMove move, Connection connection) {
-        var validMoves = gameData.getGame().validMoves(move.getStartPosition());
+        ChessGame game = gameData.getGame();
+        var validMoves = game.validMoves(move.getStartPosition());
         if (!validMoves.contains(move)) {
             errorMessage(connection, "Error: Invalid Move");
             return;
         }
 
-        // TODO: Update Game
+        // Team Color
+        ChessGame.TeamColor color;
+        if (username.equals(gameData.getWhiteUsername())) {
+            color = ChessGame.TeamColor.WHITE;
+        } else if (username.equals(gameData.getBlackUsername())) {
+            color = ChessGame.TeamColor.BLACK;
+        } else {
+            errorMessage(connection, "Error: observers can't move");
+            return;
+        }
+
+        try {
+            game.makeMove(move);
+        } catch (Exception e) {
+            errorMessage(connection, e.getMessage());
+            return;
+        }
 
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, move.toString());
         var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, "game");
         connections.broadcastAll(gameData.getGameID(), gameMessage);
         connections.broadcastAll(gameData.getGameID(), connection, notification);
+
+        if (game.isInCheck(color)) {
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Check");
+            connections.broadcastAll(gameData.getGameID(), notification);
+        }
+
+        if (game.isInCheckmate(color)) {
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Checkmate");
+            connections.broadcastAll(gameData.getGameID(), notification);
+        }
+
+        if (game.isInStalemate(color)) {
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Stalemate");
+            connections.broadcastAll(gameData.getGameID(), notification);
+        }
     }
 
     private void errorMessage(Connection connection, String msg) {
@@ -91,11 +124,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 //        leave(new SessionConnection(ctx.session));
     }
 
-    private void connect(int gameID, String username, Connection connection) {
+    private void connect(int gameID, String username, GameData gameData, Connection connection) {
         connections.add(gameID, connection, username);
         var message = String.format("%s connected", username);
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
-        var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, "game");
+        var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.getGame().toFEN());
         connections.broadcastAll(gameID, connection, notification);
         connections.broadcastTo(connection, gameMessage);
     }
