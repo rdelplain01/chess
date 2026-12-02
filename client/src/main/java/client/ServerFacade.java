@@ -15,10 +15,16 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import jakarta.websocket.*;
+import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
-public class ServerFacade {
+public class ServerFacade extends Endpoint {
     private final HttpClient client = HttpClient.newHttpClient();
     private final String serverUrl;
 
@@ -82,16 +88,44 @@ public class ServerFacade {
 
     public Session session;
 
-    public void startWebSocket() throws URISyntaxException, DeploymentException, IOException {
-        URI uri = new URI("ws://localhost:8080/ws");
-        WebSocketContainer container = ContainerProvider.getWebSocketContainer();
-        this.session = container.connectToServer(this, uri);
+    public void startWebSocket(Consumer<String> handler) throws Exception {
+        try {
+            var url = serverUrl.replace("http", "ws");
+            URI socketURI = new URI(url + "/ws");
 
-        this.session.addMessageHandler(new MessageHandler.Whole<String>() {
-            public void onMessage(String message) {
-                System.out.println(message);
-            }
-        });
+            WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+            this.session = container.connectToServer(this, socketURI);
+
+            // Set incoming message handler
+            this.session.addMessageHandler(String.class, handler::accept);
+        } catch (DeploymentException | IOException | URISyntaxException ex) {
+            throw new Exception(ex.getMessage());
+        }
+
+    }
+
+    //Endpoint requires this method, but you don't have to do anything
+    @Override
+    public void onOpen(Session session, EndpointConfig config) {
+    }
+
+    public void connect(String authToken, int gameID) throws Exception {
+        try {
+            var command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
+            this.session.getBasicRemote().sendText(new Gson().toJson(command));
+        } catch (IOException ex) {
+            throw new Exception(ex.getMessage());
+        }
+    }
+
+//    public void sendCommand(UserGameCommand command) throws IOException {
+//        session.getBasicRemote().sendText(new Gson().toJson(command));
+//    }
+
+    public void closeWebSocket() throws IOException {
+        if (session != null) {
+            session.close();
+        }
     }
 
     private HttpRequest buildRequest(String method, String path, Object body) {

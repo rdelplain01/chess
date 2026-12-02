@@ -3,10 +3,15 @@ package ui;
 import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessPosition;
+import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
 import client.ServerFacade;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -138,7 +143,7 @@ public class Repl {
             return;
         }
         ChessGame game = serverFacade.joinGame(authData, command[2], id);
-        playGame(scanner, game, command[2]);
+        playGame(scanner, game, command[2], authData.getAuthToken(), id);
     }
 
     private static void observeGame(String[] command, AuthData authData, Scanner scanner) {
@@ -146,7 +151,14 @@ public class Repl {
             helpPost(true);
             return;
         }
-        playGame(scanner, new ChessGame(), null);
+        int id = 0;
+        try {
+            id = Integer.parseInt(command[1]);
+        } catch (Exception e) {
+            System.out.println("Error: ID must be a number");
+            return;
+        }
+        playGame(scanner, new ChessGame(), null, authData.getAuthToken(), id);
     }
 
 
@@ -177,18 +189,45 @@ public class Repl {
     }
 
 
-    private static void playGame(Scanner scanner, ChessGame game, String color) {
-        if (Objects.equals(color, "WHITE")) {
-            displayBoard(game, ChessGame.TeamColor.WHITE);
-        } else if (Objects.equals(color, "BLACK")) {
-            displayBoard(game, ChessGame.TeamColor.BLACK);
-        } else {
-            displayBoard(game, ChessGame.TeamColor.WHITE);
-        }
+//    private static void playGame(Scanner scanner, ChessGame game, String color) {
+//        if (Objects.equals(color, "WHITE")) {
+//            displayBoard(game, ChessGame.TeamColor.WHITE);
+//        } else if (Objects.equals(color, "BLACK")) {
+//            displayBoard(game, ChessGame.TeamColor.BLACK);
+//        } else {
+//            displayBoard(game, ChessGame.TeamColor.WHITE);
+//        }
+//
+//        if (color != null) {
+//            System.out.print("What is your move: ");
+//            String input = scanner.nextLine();
+//        }
+//    }
 
-        if (color != null) {
-            System.out.print("What is your move: ");
-            String input = scanner.nextLine();
+    private static void playGame(Scanner scanner, ChessGame game, String color, String authToken, int gameID) {
+        try {
+            serverFacade.startWebSocket(Repl::handleServerMessage);
+            serverFacade.connect(authToken, gameID);
+        } catch (Exception e) {
+            System.out.println("Error: Failed to connect");
+        }
+    }
+
+    private static ChessGame currentGame;
+    private static ChessGame.TeamColor playerColor;   // null means observer
+
+    private static void handleServerMessage(String json) {
+        Gson gson = new Gson();
+        ServerMessage message = gson.fromJson(json, ServerMessage.class);
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage load = gson.fromJson(json, LoadGameMessage.class);
+                currentGame = new ChessGame();
+                currentGame.fromFEN(load.getGame());
+                displayBoard(currentGame, playerColor == null ? ChessGame.TeamColor.WHITE : playerColor);
+            }
+            case NOTIFICATION -> System.out.println(gson.fromJson(json, NotificationMessage.class).getMessage());
+            case ERROR -> System.out.println(gson.fromJson(json, ErrorMessage.class).getErrorMessage());
         }
     }
 

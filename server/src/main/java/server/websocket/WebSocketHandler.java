@@ -132,7 +132,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
 
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, move.toString());
-        var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, "game");
+        var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game.toFEN());
         connections.broadcastAll(gameData.getGameID(), gameMessage);
         connections.broadcastAll(gameData.getGameID(), connection, notification);
 
