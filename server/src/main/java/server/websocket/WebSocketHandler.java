@@ -62,13 +62,25 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 makeMove(gameData, username, moveCommand.getMove(), connection);
             }
             case LEAVE -> leave(connection, gameID);
-            case RESIGN -> resign(gameData, connection);
+            case RESIGN -> resign(gameData, username, connection);
         }
     }
 
-    private void resign(GameData gameData, Connection connection) {
+    private void resign(GameData gameData, String username, Connection connection) {
+        ChessGame game = gameData.getGame();
+        if (game.isGameOver()) {
+            errorMessage(connection, "Error: game is over");
+            return;
+        }
+
+        if (!username.equals(gameData.getWhiteUsername()) &&
+                !username.equals(gameData.getBlackUsername())) {
+            errorMessage(connection, "Error: observers can't resign");
+            return;
+        }
+
         try {
-            gameData.getGame().setGameOver();
+            game.setGameOver();
             dataAccess.updateGame(gameData);
         } catch (Exception e) {
             errorMessage(connection, e.getMessage());
