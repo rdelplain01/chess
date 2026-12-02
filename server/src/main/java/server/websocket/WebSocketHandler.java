@@ -62,8 +62,20 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 makeMove(gameData, username, moveCommand.getMove(), connection);
             }
             case LEAVE -> leave(connection, gameID);
-//            case RESIGN -> resign();
+            case RESIGN -> resign(gameData, connection);
         }
+    }
+
+    private void resign(GameData gameData, Connection connection) {
+        try {
+            gameData.getGame().setGameOver();
+            dataAccess.updateGame(gameData);
+        } catch (Exception e) {
+            errorMessage(connection, e.getMessage());
+        }
+
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Resigned");
+        connections.broadcastAll(gameData.getGameID(), notification);
     }
 
     private void makeMove(GameData gameData, String username, ChessMove move, Connection connection) {
