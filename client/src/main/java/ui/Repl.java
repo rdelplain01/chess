@@ -30,6 +30,7 @@ public class Repl {
 
     private static ChessGame currentGame;
     private static ChessGame.TeamColor playerColor;
+    private static ArrayList<ChessPosition> highlights = new ArrayList<>();
 
     public void run(String url) {
         serverFacade = new ServerFacade(url);
@@ -218,7 +219,7 @@ public class Repl {
                     }
                     case "move" -> move(command, gameID, authToken, scanner);
                     case "resign" -> resign(scanner, authToken, gameID);
-                    case "highlight " -> highlight(command);
+                    case "highlight" -> highlight(command, game);
                     case "help" -> helpInGame(false);
                     default -> helpInGame(true);
                 }
@@ -229,13 +230,27 @@ public class Repl {
         }
     }
 
-    private static void highlight(String[] command) throws Exception {
+    private static void highlight(String[] command, ChessGame game) throws Exception {
         if (command.length < 2) {
             helpPost(true);
             return;
         }
 
         ChessPosition pos = toPosition(command[1]);
+        if (currentGame.getBoard().getPiece(pos) == null) {
+            throw new Exception("Error: no piece at " + command[1]);
+        }
+
+        highlights.add(pos);
+        for (ChessMove move : currentGame.validMoves(pos)) {
+            highlights.add(move.getEndPosition());
+        }
+
+        displayBoard(game, playerColor);
+
+        highlights.clear();
+
+        prompt();
     }
 
     private static void resign(Scanner scanner, String authToken, int gameID) throws Exception {
@@ -380,6 +395,7 @@ public class Repl {
     private static void displayBoard(ChessGame game, ChessGame.TeamColor color) {
         var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
 
+        out.println();
         out.print(ERASE_SCREEN);
 
         printChessBoard(out, game, color);
@@ -446,7 +462,10 @@ public class Repl {
         ChessBoard board = game.getBoard();
         for (int i = 0; i < BOARD_SIZE_IN_SQUARES; i++) {
             int col = (color == ChessGame.TeamColor.BLACK) ? BOARD_SIZE_IN_SQUARES - i : i + 1;
-            if ((row + col) % 2 == 0) {
+            ChessPosition pos = new ChessPosition(row, col);
+            if (highlights.contains(pos)) {
+                out.print(SET_BG_COLOR_YELLOW);
+            } else if ((row + col) % 2 == 0) {
                 setRed(out);
             } else {
                 setWhite(out);
