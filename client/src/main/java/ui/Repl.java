@@ -217,7 +217,7 @@ public class Repl {
                         playing = false;
                     }
                     case "move" -> move(command, gameID, authToken, scanner);
-//                    case "resign" -> resign();
+                    case "resign" -> resign(scanner, authToken, gameID);
 //                    case "highlight " -> highlight(command);
                     case "help" -> helpInGame(false);
                     default -> helpInGame(true);
@@ -226,6 +226,16 @@ public class Repl {
                 System.out.println(e.getMessage());
                 prompt();
             }
+        }
+    }
+
+    private static void resign(Scanner scanner, String authToken, int gameID) throws Exception {
+        System.out.print("Are you sure you want to resign? (y/n): ");
+        String input = scanner.nextLine();
+        if (Objects.equals(input, "y")) {
+            serverFacade.resign(authToken, gameID);
+        } else {
+            prompt();
         }
     }
 
