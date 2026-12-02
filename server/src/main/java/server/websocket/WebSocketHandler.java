@@ -74,20 +74,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
 
-        // Team Color
-        ChessGame.TeamColor color;
-        if (username.equals(gameData.getWhiteUsername())) {
-            color = ChessGame.TeamColor.WHITE;
-        } else if (username.equals(gameData.getBlackUsername())) {
-            color = ChessGame.TeamColor.BLACK;
-        } else {
-            errorMessage(connection, "Error: observers can't move");
+        // Check game is still available
+        if (game.isGameOver()) {
+            errorMessage(connection, "Error: game is over");
             return;
         }
 
         try {
             game.makeMove(move);
-            dataAccess.updateGame(gameData);
         } catch (Exception e) {
             errorMessage(connection, e.getMessage());
             return;
@@ -98,19 +92,26 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcastAll(gameData.getGameID(), gameMessage);
         connections.broadcastAll(gameData.getGameID(), connection, notification);
 
-        if (game.isInCheck(color)) {
+        if (game.isInCheckmate(game.getTeamTurn())) {
+            game.setGameOver();
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Checkmate");
+            connections.broadcastAll(gameData.getGameID(), notification);
+        } else if (game.isInCheck(game.getTeamTurn())) {
             notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Check");
             connections.broadcastAll(gameData.getGameID(), notification);
         }
 
-        if (game.isInCheckmate(color)) {
-            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Checkmate");
+        if (game.isInStalemate(game.getTeamTurn())) {
+            game.setGameOver();
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Stalemate");
             connections.broadcastAll(gameData.getGameID(), notification);
         }
 
-        if (game.isInStalemate(color)) {
-            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Stalemate");
-            connections.broadcastAll(gameData.getGameID(), notification);
+        // Update game
+        try {
+            dataAccess.updateGame(gameData);
+        } catch (Exception e) {
+            errorMessage(connection, e.getMessage());
         }
     }
 

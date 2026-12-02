@@ -14,6 +14,7 @@ public class ChessGame {
 
     private TeamColor turn = TeamColor.WHITE;
     private ChessBoard board = new ChessBoard();
+    private boolean gameOver = false;
 
     public ChessGame() {
         board.resetBoard();
@@ -37,6 +38,14 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         turn = team;
+    }
+
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    public void setGameOver() {
+        gameOver = true;
     }
 
     /**
@@ -301,6 +310,9 @@ public class ChessGame {
         } else {
             fen.append('b');
         }
+        if (gameOver) {
+            fen.append(" over");
+        }
         return fen.toString();
     }
 
@@ -313,6 +325,7 @@ public class ChessGame {
         } else {
             turn = TeamColor.WHITE;
         }
+        gameOver = parts.length > 2 && parts[2].equals("over");
     }
 
     /**
