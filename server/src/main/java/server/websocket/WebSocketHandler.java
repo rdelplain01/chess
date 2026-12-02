@@ -61,7 +61,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
                 makeMove(gameData, username, moveCommand.getMove(), connection);
             }
-            case LEAVE -> leave(connection, gameID);
+            case LEAVE -> leave(connection, gameData, username);
             case RESIGN -> resign(gameData, username, connection);
         }
     }
@@ -184,26 +184,21 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
      * recorded ENTER rather than the client, and nothing is announced for a
      * connection that never entered or has already left.
      */
-    private void leave(Connection connection, int gameID) {
-        String username = connections.remove(gameID, connection);
-        if (username != null) {
-            var message = String.format("left the shop");
-            var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
-            connections.broadcastAll(gameID, notification);
+    private void leave(Connection connection, GameData gameData, String username) {
+        if (username.equals(gameData.getWhiteUsername())) {
+            gameData.setWhiteUsername(null);
+        } else if (username.equals(gameData.getBlackUsername())) {
+            gameData.setBlackUsername(null);
         }
+        connections.remove(gameData.getGameID(), connection);
+
+        try {
+            dataAccess.updateGame(gameData);
+        } catch (Exception e) {
+            errorMessage(connection, e.getMessage());
+        }
+
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Left");
+        connections.broadcastAll(gameData.getGameID(), notification);
     }
-
-//    @Override
-//    public void petRescued(Pet pet) {
-//        makeNoise(String.format("%s was rescued and says %s", pet.name(), pet.sound()));
-//    }
-//
-//    @Override
-//    public void petAdopted(Pet pet) {
-//        makeNoise(String.format("%s was adopted and says %s", pet.name(), pet.sound()));
-//    }
-
-//    private void makeNoise(String message) {
-//        connections.broadcastAll(new Notification(Notification.Type.NOISE, message));
-//    }
 }
