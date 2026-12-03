@@ -131,23 +131,24 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             return;
         }
 
-        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, move.toString());
+        var message = String.format("\n%s moved %s to %s", username, move.getStartPosition().toString(), move.getEndPosition().toString());
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game.toFEN());
         connections.broadcastAll(gameData.getGameID(), gameMessage);
         connections.broadcastAll(gameData.getGameID(), connection, notification);
 
         if (game.isInCheckmate(game.getTeamTurn())) {
             game.setGameOver();
-            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Checkmate");
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, username + "is in Checkmate");
             connections.broadcastAll(gameData.getGameID(), notification);
         } else if (game.isInCheck(game.getTeamTurn())) {
-            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Check");
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, username + "is in Check");
             connections.broadcastAll(gameData.getGameID(), notification);
         }
 
         if (game.isInStalemate(game.getTeamTurn())) {
             game.setGameOver();
-            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Stalemate");
+            notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, username + "is in Stalemate");
             connections.broadcastAll(gameData.getGameID(), notification);
         }
 
@@ -172,7 +173,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void connect(int gameID, String username, GameData gameData, Connection connection) {
         connections.add(gameID, connection, username);
-        var message = String.format("%s connected", username);
+        String message;
+
+        if (username.equals(gameData.getWhiteUsername())) {
+            message = String.format("\n%s joined as White", username);
+        } else if (username.equals(gameData.getBlackUsername())) {
+            message = String.format("\n%s joined as Black", username);
+        } else {
+            message = String.format("\n%s is observing", username);
+        }
+
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         var gameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.getGame().toFEN());
         connections.broadcastAll(gameID, connection, notification);
@@ -198,7 +208,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             errorMessage(connection, e.getMessage());
         }
 
-        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "Left");
+        var message = String.format("\n%s left the game", username);
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         connections.broadcastAll(gameData.getGameID(), notification);
     }
 }
