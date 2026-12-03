@@ -219,7 +219,7 @@ public class Repl {
                     }
                     case "move" -> move(command, gameID, authToken, scanner);
                     case "resign" -> resign(scanner, authToken, gameID);
-                    case "highlight" -> highlight(command, game);
+                    case "highlight" -> highlight(command);
                     case "help" -> helpInGame(false);
                     default -> helpInGame(true);
                 }
@@ -230,7 +230,7 @@ public class Repl {
         }
     }
 
-    private static void highlight(String[] command, ChessGame game) throws Exception {
+    private static void highlight(String[] command) throws Exception {
         if (command.length < 2) {
             helpPost(true);
             return;
@@ -246,7 +246,7 @@ public class Repl {
             highlights.add(move.getEndPosition());
         }
 
-        displayBoard(game, playerColor);
+        displayBoard(currentGame, playerColor == null ? ChessGame.TeamColor.WHITE : playerColor);
 
         highlights.clear();
 
