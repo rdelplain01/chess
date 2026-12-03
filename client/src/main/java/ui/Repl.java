@@ -318,25 +318,12 @@ public class Repl {
         if (loc.length() > 2) {
             throw new Exception("Incorrect format");
         }
-        int row;
-        int col;
-        switch (loc.charAt(0)) {
-            case 'a' -> col = 1;
-            case 'b' -> col = 2;
-            case 'c' -> col = 3;
-            case 'd' -> col = 4;
-            case 'e' -> col = 5;
-            case 'f' -> col = 6;
-            case 'g' -> col = 7;
-            case 'h' -> col = 8;
-            default -> throw new Exception("Incorrect format");
-        }
-        try {
-            row = Character.getNumericValue(loc.charAt(1));
-        } catch (Exception e) {
-            throw new Exception("Incorrect format");
-        }
 
+        int col = loc.charAt(0) - 'a' + 1;
+        int row = loc.charAt(1) - '0';
+        if (col < 1 || col > 8 || row < 1 || row > 8) {
+            throw new Exception("Error: incorrect format");
+        }
         return new ChessPosition(row, col);
     }
 
@@ -394,15 +381,11 @@ public class Repl {
 
     private static void displayBoard(ChessGame game, ChessGame.TeamColor color) {
         var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
-
         out.println();
         out.print(ERASE_SCREEN);
-
         printChessBoard(out, game, color);
-
         out.print(SET_BG_COLOR_BLACK);
         out.print(SET_TEXT_COLOR_WHITE);
-
         out.print(RESET_BG_COLOR);
         out.print(RESET_TEXT_COLOR);
     }
@@ -450,11 +433,9 @@ public class Repl {
             case KNIGHT -> letter = "n";
             default -> letter = " ";
         }
-
         if (board.getPiece(new ChessPosition(row, col)).getTeamColor() == ChessGame.TeamColor.WHITE) {
             letter = letter.toUpperCase();
         }
-
         printPlayer(out, letter);
     }
 
@@ -477,7 +458,6 @@ public class Repl {
     private static void printChessBoard(PrintStream out, ChessGame game, ChessGame.TeamColor color) {
         List<String> letters = List.of(new String[]{"a", "b", "c", "d", "e", "f", "g", "h"});
         List<String> revLetters = List.of(new String[]{"h", "g", "f", "e", "d", "c", "b", "a"});
-
         // Header
         setBlue(out);
         out.print(EMPTY.repeat(1));
@@ -486,16 +466,13 @@ public class Repl {
             for (var letter : letters) {
                 printPlayer(out, letter);
             }
-
             setBlue(out);
             out.print(EMPTY.repeat(1));
             setBlack(out);
             out.println();
-
             for (int i = BOARD_SIZE_IN_SQUARES; i > 0; i--) {
                 printLines(out, i, game, color);
             }
-
             setBlue(out);
             out.print(EMPTY.repeat(1));
 
@@ -506,24 +483,19 @@ public class Repl {
             for (var letter : revLetters) {
                 printPlayer(out, letter);
             }
-
             setBlue(out);
             out.print(EMPTY.repeat(1));
             setBlack(out);
             out.println();
-
             for (int i = 1; i < BOARD_SIZE_IN_SQUARES + 1; i++) {
                 printLines(out, i, game, color);
             }
-
             setBlue(out);
             out.print(EMPTY.repeat(1));
-
             for (var letter : revLetters) {
                 printPlayer(out, letter);
             }
         }
-
         setBlue(out);
         out.print(EMPTY.repeat(1));
         setBlack(out);
@@ -533,12 +505,9 @@ public class Repl {
     private static void printLines(PrintStream out, int row, ChessGame game, ChessGame.TeamColor color) {
         setBlue(out);
         printPlayer(out, "%d".formatted(row));
-
         printCross(out, row, game, color);
-
         setBlue(out);
         printPlayer(out, "%d".formatted(row));
-
         setBlack(out);
         out.println();
     }
