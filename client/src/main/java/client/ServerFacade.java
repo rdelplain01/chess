@@ -147,10 +147,6 @@ public class ServerFacade extends Endpoint {
         }
     }
 
-//    public void sendCommand(UserGameCommand command) throws IOException {
-//        session.getBasicRemote().sendText(new Gson().toJson(command));
-//    }
-
     public void closeWebSocket() throws IOException {
         if (session != null) {
             session.close();
